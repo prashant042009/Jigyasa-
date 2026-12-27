@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>JIGYASA.exe</title>
+<meta name="claude:search" content="An interactive 3D birthday adventure for Jigyasa. Explore a dark floating island, open a gift, blow out cake candles, read a letter and watch fireworks.">
+<style>
+:root{color-scheme:dark;--g:#D6B36A}
+*{box-sizing:border-box;margin:0;touch-action:manipulation}
+html,body{height:100%;overflow:hidden;background:#000;color:#eee;font:15px/1.5 system-ui,sans-serif}
+canvas{position:fixed;inset:0;touch-action:none}
+#top{position:fixed;top:0;right:0;display:flex;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 0;z-index:3}
+button{font:inherit;color:var(--g);background:#111c;border:1px solid var(--g);border-radius:24px;padding:9px 16px;cursor:pointer}
+#top button{font-size:11px;padding:6px 8px;white-space:nowrap}
+#panel{position:fixed;left:12px;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:520px;max-height:55%;overflow:auto;margin:auto;text-align:center;padding:16px;border-radius:18px;background:#080808bb;backdrop-filter:blur(8px);z-index:2}
+body.walk #panel{top:calc(52px + env(safe-area-inset-top,0px));bottom:auto}
+h1{font:400 30px/1.2 Georgia,serif;color:var(--g);margin-bottom:8px}
+p{white-space:pre-line;margin-bottom:12px}
+#panel button{margin:4px}
+#joy{position:fixed;left:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));width:110px;height:110px;border-radius:50%;border:1px solid var(--g);background:#1116;display:none;touch-action:none;z-index:2}
+#knob{position:absolute;left:33px;top:33px;width:42px;height:42px;border-radius:50%;background:var(--g)}
+body.walk #joy{display:block}
+body.letter p{text-align:left;font-family:Georgia,serif}
+#fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .6s;z-index:4}
+#photo{position:fixed;transform:translate(-50%,-50%);aspect-ratio:1;display:none;z-index:1;perspective:600px}
+#photo.show{display:block}
+.in{width:100%;height:100%;animation:in 1.2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes in{from{opacity:0;transform:scale(.4) rotateY(-90deg)}}
+.tilt{position:relative;width:100%;height:100%;border-radius:50%;background:conic-gradient(from 30deg,#8a6a2a,#fff0c4,#D6B36A,#C0C0C0,#6e5320,#D6B36A,#8a6a2a);box-shadow:0 0 30px #d6b36a99,0 14px 26px #000;transition:transform .4s,box-shadow .4s}
+.tilt:hover,.tilt:active{transform:scale(1.05) rotateX(7deg) rotateY(-9deg);box-shadow:0 0 46px #d6b36acc,0 18px 30px #000}
+.tilt>*{position:absolute;top:6px;left:6px;width:calc(100% - 12px);height:calc(100% - 12px);border-radius:50%}
+#pic{display:none;object-fit:cover;object-position:center;border:2px solid #000}
+.tilt span{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(#2a1a35,#000 75%);color:var(--g);font:48px/1.2 Georgia,serif}
+.tilt small{font:12px system-ui,sans-serif}
+@media(prefers-reduced-motion:reduce){.in{animation:none}.tilt{transition:none}}
+:root{--p:#ff8fb3}
+body.walk #panel{top:calc(88px + env(safe-area-inset-top,0px))}
+body.tall #panel{max-height:75%}
+#secret{position:fixed;left:8px;top:calc(50px + env(safe-area-inset-top,0px));z-index:3;font-size:12px;padding:5px 10px;border-color:var(--p)}
+#player{margin:8px 0;padding:12px;border:1px solid #ff8fb366;border-radius:16px;background:#0009}
+#disc{width:90px;height:90px;margin:auto;border-radius:50%;background:radial-gradient(#ff8fb3 0 18%,#D6B36A 19% 22%,#000 23%,#222 40%,#000 55%,#333 70%,#000);animation:spin 4s linear infinite paused}
+@keyframes spin{to{transform:rotate(360deg)}}
+#bars{display:flex;justify-content:center;align-items:flex-end;gap:4px;height:30px;margin:8px}
+#bars i{width:5px;height:6px;background:var(--p);animation:eq .7s ease-in-out infinite alternate paused}
+#bars i:nth-child(odd){animation-duration:.45s;background:var(--g)}
+@keyframes eq{to{height:28px}}
+#player.on *{animation-play-state:running}
+#player label{display:block;font-size:12px}#player input{width:100%;accent-color:var(--p)}
+#surprise{position:fixed;inset:0;background:#000f;z-index:5;display:none;overflow:auto;padding:60px 24px;text-align:center}
+#surprise.show{display:block}#surprise div{font-size:44px;margin-bottom:16px;animation:eq2 2s ease-in-out infinite alternate}
+@keyframes eq2{to{transform:translateY(-12px)}}
+</style></head><body>
+<div id="top"><button id="mus">Music off</button><button id="sfx">Sound on</button><button id="gfx">Low graphics</button><button id="full">Fullscreen</button></div>
+<div id="panel" aria-live="polite"></div><div id="joy"><div id="knob"></div></div><div id="fade"></div><button id="secret">Secrets 0/3</button>
+<div id="surprise" role="dialog"><div>🎵 🌷 🥟</div><h1>You found your little surprise!</h1><p></p><button>Back to the adventure</button></div>
+<div id="photo"><div class="in"><div class="tilt"><span aria-hidden="true">J<small>Photo coming soon</small></span><img id="pic" alt="Jigyasa"></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// Edit all personal details here
+(()=>{const name="Jigyasa",song="Kasoor",flower="Tulip",food="Momos";
+window.BIRTHDAY={name,song,flower,food,colour:"Black",tagline:"A Little World Made Just for You.",
+audio:["public/audio/kasoor.mp3","audio/kasoor.mp3"],photo:["public/images/jigyasa.jpg","images/jigyasa.jpg"],
+star:"Some people make ordinary days feel special.",
+rose:"Even in a universe full of stars, you deserve your own spotlight.",
+gift:"Your biggest gift isn't inside this box.\nIt's the happiness you bring into the world.",
+wish:"May your new year be filled with happiness, beautiful surprises, endless laughter, and dreams coming true.",
+music:`Some songs just feel different...\nJust like your favourite song, this little surprise is made for you.`,
+tulip:"Flowers are beautiful, but some people make the world feel more beautiful.",
+picked:`A ${flower.toLowerCase()} for you, ${name}. Happy Birthday! 🌷`,
+calories:"Birthday calories don't count today!",
+momo:`Hope your birthday is as delicious as your favourite ${food.toLowerCase()}!`,
+served:"One birthday plate, served hot. Sharing is optional. 🥟",
+secret:`Three little things you love, one special person we are celebrating today.\n\n${name}, may this year bring you songs worth replaying, days that bloom like ${flower.toLowerCase()}s, and all the ${food.toLowerCase()} your heart wants.`,
+letter:`Dear ${name},\n\nHappy Birthday!\n\nI hope your special day brings you as much happiness as you bring into the lives of the people around you.\n\nYou deserve beautiful moments, genuine smiles, countless reasons to laugh, and all the little things that make life wonderful.\n\nI hope today has ${song} playing at just the right moment, a ${flower.toLowerCase()} to make you smile, and a warm plate of ${food.toLowerCase()} that you don't have to share.\n\nMay you always keep shining, chasing your dreams, and being the amazing person you are.\n\nAnd remember, today is your day, so enjoy every second of it.\n\nHappy Birthday once again!\n\nWith love,\nSomeone who wanted to make your day a little more special. ❤️`};})();
+</script>
+<script>
+const C=window.BIRTHDAY;
+const T=THREE,$=id=>document.getElementById(id),R=Math.random,GOLD=0xD6B36A;
+const rn=new T.WebGLRenderer({antialias:true});document.body.prepend(rn.domElement);
+const sc=new T.Scene(),cam=new T.PerspectiveCamera(60,1,.1,200);sc.fog=new T.FogExp2(0,.018);
+let low=(navigator.hardwareConcurrency||8)<5;
+function size(){rn.setPixelRatio(low?1:Math.min(devicePixelRatio,1.75));rn.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.fov=cam.aspect<1?75:60;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+sc.add(new T.AmbientLight(0x8877aa,.7));const sun=new T.DirectionalLight(0xffe2aa,.8);sun.position.set(5,10,6);sc.add(sun);
+const mat=(c,e=0)=>new T.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:e,roughness:.4,metalness:.3});
+function mesh(g,m,x=0,y=0,z=0,p=G){const o=new T.Mesh(g,m);o.position.set(x,y,z);p.add(o);return o}
+const cyl=(a,b,h,s=32)=>new T.CylinderGeometry(a,b,h,s),ball=r=>new T.SphereGeometry(r,12,10),box=(a,b,c)=>new T.BoxGeometry(a,b,c);
+function points(n,s,color,sz,p=sc){const a=new Float32Array(n*3).map(()=>(R()-.5)*s),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(a,3));const o=new T.Points(g,new T.PointsMaterial({color,size:sz}));p.add(o);return o}
+const sky=points(low?300:900,90,GOLD,.14);
+let G,level,seq=0,anim=()=>{},hits=[],found={},bursts=[];
+const later=(ms,f)=>{const s=seq;setTimeout(()=>s===seq&&f(),ms)};
+function ui(title,text,btns=[]){const P=$('panel');P.innerHTML='<h1></h1><p></p>';P.children[0].textContent=title;P.children[1].textContent=text;btns.forEach(([l,f])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{note(660);f()};P.append(b)})}
+// audio starts only after a tap
+let ac,music=false,sound=true,beat=0;
+function note(f,d=.6,v=.08){if(!sound&&d<1)return;ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.setValueAtTime(v,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}
+setInterval(()=>{if(music)note([262,330,392,494,440,392,330,294][beat++%8],1.8,.04)},600);
+$('mus').onclick=e=>{music=!music;e.target.textContent=music?'Music on':'Music off';note(523)};
+$('sfx').onclick=e=>{sound=!sound;e.target.textContent=sound?'Sound on':'Sound off'};
+$('gfx').onclick=e=>{low=!low;size();sky.visible=!low;e.target.textContent=low?'High graphics':'Low graphics'};
+$('full').onclick=()=>{const d=document;d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen?.().catch(()=>{})};
+// random unit vector (three r128 has no Vector3.randomDirection)
+function randomDir(){const u=R()*2-1,a=R()*Math.PI*2,f=Math.sqrt(1-u*u);return new T.Vector3(f*Math.cos(a),f*Math.sin(a),u)}
+function firework(x,y,z,z2=1){const n=low?60:160,p=points(n,0,[GOLD,0xA78BFA,0xC0C0C0,0xff6688][R()*4|0],.18,G);p.position.set(x,y,z);p.v=[...Array(n)].map(()=>randomDir().multiplyScalar((2+R()*4)*z2));p.t=0;bursts.push(p);note(180+R()*200,.4,.05)}
+function rose(x,y,z){const r=new T.Group();r.position.set(x,y,z);G.add(r);for(let i=0;i<4;i++){const q=mesh(new T.TorusGeometry(.08+i*.07,.06,6,12),mat(i%2?0x191919:0x2a1a35,.3),0,.18-i*.04,0,r);q.rotation.x=1.57}mesh(cyl(.02,.02,.6,5),mat(0x233a20),0,-.3,0,r);return r}
+function heart(s,p){const h=new T.Shape();h.moveTo(0,-1);h.bezierCurveTo(-2,.3,-.9,1.6,0,.6);h.bezierCurveTo(.9,1.6,2,.3,0,-1);const o=mesh(new T.ExtrudeGeometry(h,{depth:.3,bevelSize:.1,bevelThickness:.1}),mat(0xD6436e,.5),0,0,0,p);o.scale.setScalar(s);return o}
+// photo: add jigyasa.jpg to public/images/
+let spot;const pic=$('pic'),paths=C.photo;let pi=0;
+pic.onload=()=>pic.style.display='block';pic.onerror=()=>{if(++pi<paths.length)pic.src=paths[pi]};pic.src=paths[0];
+function showPhoto(s){spot=s;$('photo').classList.toggle('show',!!s)}
+function place(){const [x,y,z,r]=spot,c=new T.Vector3(x,y,z).project(cam),e=new T.Vector3(x+r,y,z).project(cam),w=Math.max(140,Math.min((e.x-c.x)*innerWidth,innerHeight*.34)),st=$('photo').style;st.width=st.height=w+'px';st.left=(c.x+1)*innerWidth/2+'px';st.top=(1-c.y)*innerHeight/2+'px'}
+function go(n){seq++;$('fade').style.opacity=1;setTimeout(()=>{if(G){sc.remove(G);G.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})}G=new T.Group();sc.add(G);level=n;showPhoto(0);hits=[];bursts=[];anim=()=>{};keys={};joy={x:0,y:0};$('knob').style.transform='';document.body.className='';cam.position.set(0,3,9);cam.lookAt(0,1,0);levels[n]();try{sessionStorage.setItem('lv',n)}catch(e){}$('fade').style.opacity=0},600)}
+let keys={},joy={x:0,y:0};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=1);addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+const J=$('joy');function move(e){const r=J.getBoundingClientRect(),x=(e.clientX-r.left-55)/40,y=(e.clientY-r.top-55)/40,l=Math.max(1,Math.hypot(x,y));joy={x:x/l,y:y/l};$('knob').style.transform=`translate(${joy.x*34}px,${joy.y*34}px)`}
+J.onpointerdown=e=>{J.setPointerCapture(e.pointerId);move(e)};J.onpointermove=e=>J.hasPointerCapture(e.pointerId)&&move(e);J.onlostpointercapture=()=>{joy={x:0,y:0};$('knob').style.transform=''};
+rn.domElement.onpointerdown=e=>{const r=new T.Raycaster();r.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam);const h=r.intersectObjects(hits.map(h=>h.o),true)[0];if(h){let o=h.object;while(o&&!o.act)o=o.parent;o?.act()}};
+const levels=[
+()=>{const portal=mesh(new T.TorusGeometry(2,.12,12,64),mat(GOLD,.8),0,2,0),inner=mesh(new T.CircleGeometry(1.9,48),new T.MeshBasicMaterial({color:0x2a1650,transparent:true,opacity:.7}),0,2,0);let open=0;
+showPhoto([0,2,0,1.7]);
+anim=(t,d)=>{portal.rotation.z=t*.4;inner.scale.setScalar(1+Math.sin(t*2)*.04);if(open)cam.position.z-=d*6};
+const enter=()=>{open=1;showPhoto(0);note(196,1.5);later(1200,()=>go(1))};
+const reveal=()=>ui(C.name.toUpperCase(),C.tagline+'\nYour little birthday universe is ready.',[['Enter your world',enter]]);
+const skip=[['Skip intro',()=>{seq++;reveal()}]];
+ui('Initializing something special…','',skip);later(1800,()=>ui('Wait… this world was created for someone.','',skip));later(4200,reveal)},
+()=>{document.body.className='walk';found={};mesh(cyl(12,3,5),mat(0x111111),0,-2.5,0);
+for(let i=0;i<14;i++)mesh(new T.RingGeometry(.25,.4,12),mat(GOLD,.6),Math.sin(i/2)*2,.02,6-i).rotation.x=-1.57;
+for(let i=0;i<(low?14:32);i++){const a=R()*6.3,d=5+R()*6,x=Math.cos(a)*d,z=Math.sin(a)*d;if(i%3)rose(x,.6,z);else if(i%2)mesh(new T.OctahedronGeometry(.3),mat(0xA78BFA,.6),x,2+R(),z);else{mesh(cyl(.1,.2,1.6,6),mat(0x191919),x,.8,z);mesh(new T.IcosahedronGeometry(.8),mat(0x3a2860,.3),x,2,z)}}
+mesh(ball(3),mat(0xC0C0C0,.7),-14,12,-30);
+const me=new T.Group();G.add(me);mesh(new T.ConeGeometry(.45,1.2,12),mat(0x7a5cc0,.3),0,.6,0,me);mesh(ball(.28),mat(0xf0c8a8,.2),0,1.4,0,me);me.position.z=7;
+const hud=m=>ui('Discovery '+Object.keys(found).length+'/3',m);hud('Walk with the joystick or WASD. Tap a glowing object or walk into it.');
+const item=(k,o,x,z)=>{o.position.set(x,1,z);G.add(o);o.act=()=>{if(found[k])return;if(k=='key'&&Object.keys(found).length<2){hud('The golden key wakes after you find the star and the rose.');return}found[k]=1;note(880,1);o.visible=false;if(k=='key'){ui('Discovery 3/3','The key unlocks something waiting for you.',[['Unlock the next level',()=>go(2)]])}else hud(C[k])};hits.push({o,k})};
+item('star',new T.Mesh(new T.OctahedronGeometry(.6),mat(0xffe28a,1)),-4,2);
+const r=rose(0,0,0);r.scale.setScalar(2);item('rose',r,4,-2);
+const key=new T.Group();mesh(new T.TorusGeometry(.3,.09,8,20),mat(GOLD,.9),0,.5,0,key);mesh(box(.12,.8,.12),mat(GOLD,.9),0,-.2,0,key);mesh(box(.3,.1,.1),mat(GOLD,.9),.15,-.5,0,key);item('key',key,0,-7);
+let near;anim=(t,d)=>{let x=joy.x+(keys.d||keys.arrowright||0)-(keys.a||keys.arrowleft||0),z=joy.y+(keys.s||keys.arrowdown||0)-(keys.w||keys.arrowup||0);const l=Math.max(1,Math.hypot(x,z));me.position.x+=x/l*d*5;me.position.z+=z/l*d*5;const q=Math.hypot(me.position.x,me.position.z);if(q>10.5)me.position.multiplyScalar(10.5/q);
+let now;hits.forEach(h=>{h.o.rotation.y=t;if(h.o.visible&&Math.hypot(h.o.position.x-me.position.x,h.o.position.z-me.position.z)<1.2)now=h});if(now&&now!==near)now.o.act();near=now;
+cam.position.lerp(new T.Vector3(me.position.x,5,me.position.z+7),.08);cam.lookAt(me.position.x,1,me.position.z-1)}},
+()=>{mesh(cyl(3,2,.6),mat(0x191919),0,-.3,0);mesh(box(2.4,1.8,2.4),mat(0x080808),0,.9,0);const lid=new T.Group();lid.position.set(0,1.9,-1.3);G.add(lid);mesh(box(2.6,.4,2.6),mat(0x111111),0,0,1.3,lid);
+const rib=[mesh(box(.3,1.82,2.42),mat(GOLD,.3),0,.9,0),mesh(box(2.42,1.82,.3),mat(GOLD,.3),0,.9,0),mesh(box(.3,.42,2.62),mat(GOLD,.3),0,0,1.3,lid)];const h=heart(.6);h.visible=false;const ex=new T.Group();ex.visible=false;G.add(ex);tulip(ex,-1.4,0,0,0xff6fa0).bloom(1);mnote(ex,1.4,1.2,0);heart(.25,ex).position.set(1,.3,1.3);points(40,3,GOLD,.1,ex).position.y=1;const gl=new T.PointLight(GOLD,1.2,12);gl.position.set(3,4,3);G.add(gl);let open=0;
+anim=(t,d)=>{h.rotation.y=t;if(ex.visible)ex.position.y=Math.min(2.2,ex.position.y+d);if(open){open+=d;rib.forEach(r=>r.scale.x=r.scale.z=Math.max(.01,1-open));if(open>1)lid.rotation.x=Math.max(-2,lid.rotation.x-d*2);if(open>1.6)h.position.y=Math.min(3.5,h.position.y+d);cam.position.z=Math.max(6.5,cam.position.z-d*2)}};
+ui('You found something special.','',[['Open your gift',()=>{open=.01;ui('…','');later(1500,()=>{h.visible=true;h.position.y=1;ex.visible=true;firework(0,3,0)});later(3500,()=>ui('For you',C.gift,[['Continue',()=>go(6)]]))}]])},
+()=>{mesh(cyl(3.2,3.2,.2),mat(0x191919),0,-.1,0);[[2,.9,.45],[1.4,.8,1.3],[.85,.7,2.05]].forEach(([r,h,y])=>{mesh(cyl(r,r,h),mat(0x0c0c0c),0,y,0);mesh(new T.TorusGeometry(r,.06,8,48),mat(GOLD,.4),0,y+h/2,0).rotation.x=1.57;mesh(new T.TorusGeometry(r,.04,8,48),mat(0xC0C0C0,.3),0,y-h/2+.08,0).rotation.x=1.57});
+const fl=[];for(let i=0;i<7;i++){const a=i/7*6.283,x=Math.cos(a)*.6,z=Math.sin(a)*.6;mesh(cyl(.04,.04,.5,8),mat(0xC0C0C0),x,2.65,z);fl.push(mesh(ball(.09),mat(0xffaa33,1),x,3,z))}
+const lamp=new T.PointLight(0xffaa44,1.5,14);lamp.position.set(0,3.5,0);G.add(lamp);let done=0;
+anim=(t,d)=>{fl.forEach((f,i)=>f.scale.y=1.6+Math.sin(t*9+i)*.3);if(done){cam.position.set(Math.sin(t*.35)*9,4,Math.cos(t*.35)*9);cam.lookAt(0,1.5,0);if(R()<d*1.5)firework((R()-.5)*14,4+R()*4,(R()-.5)*14)}};
+ui('The most important moment…','');later(1800,()=>ui('Happy Birthday, '+C.name+'!','Make a wish.',[['Blow candles',()=>{ui('✨','');fl.forEach((f,i)=>later(i*250,()=>{f.visible=false;note(300,.2)}));later(2000,()=>{done=1;lamp.color.set(0xA78BFA);ui('Your wish',C.wish,[['Continue',()=>go(4)]])})}]]))},
+()=>{const env=new T.Group();env.position.y=1.8;G.add(env);mesh(box(4,2.5,.15),mat(0x191919),0,0,0,env);const flap=new T.Group();flap.position.set(0,1.25,.1);env.add(flap);mesh(new T.ConeGeometry(2,1.3,3),mat(GOLD,.3),0,-.6,0,flap).scale.set(1.15,1,.05);flap.children[0].rotation.z=Math.PI;
+for(let i=0;i<8;i++)rose((i-3.5)*1.1,.1+(i%2)*.4,1);let open=0;anim=(t,d)=>{env.position.y=1.8+Math.sin(t)*.15+(open?1.2:0);if(open)flap.rotation.x=Math.max(-2.8,flap.rotation.x-d*2)};
+ui('One last thing…','Someone has something to tell you.',[['Open your letter',()=>{open=1;later(1200,()=>{document.body.className='letter';let i=0,full=false;const next=()=>go(5);const show=()=>{full=true;ui('',C.letter,[['Continue',next]])};ui('','',[['Show full letter',show]]);const p=$('panel').children[1];const type=()=>{if(full)return;p.textContent=C.letter.slice(0,++i);$('panel').scrollTop=1e5;i<C.letter.length?later(30,type):show()};type()})}]])},
+()=>{mesh(ball(2),mat(0xC0C0C0,.7),-9,8,-14);for(let i=0;i<40;i++){const a=i/40*6.283;mesh(ball(.12),mat(GOLD,1),Math.sin(a)**3*5,4+(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))*.3,-4)}
+for(let i=0;i<14;i++)rose((R()-.5)*16,R()*7,(R()-.5)*8);const hs=[...Array(8)].map(()=>{const h=heart(.25);h.position.set((R()-.5)*10,R()*6,R()*3-2);return h});
+const em=new T.Group();em.position.y=4;G.add(em);showPhoto([0,4,0,1.45]);mesh(new T.TorusGeometry(1.6,.1,12,48),mat(GOLD,.7),0,0,0,em);heart(.8,em).position.z=-.15;
+anim=(t,d)=>{em.rotation.y=t;hs.forEach(h=>{h.position.y=(h.position.y+d*.6)%7;h.rotation.y=t});cam.position.set(Math.sin(t*.2)*3,4,12);cam.lookAt(0,3,0);if(R()<d*2)firework((R()-.5)*14,3+R()*6,-3-R()*5)};
+ui('Happy Birthday, '+C.name,'Today, the universe celebrates you.\n\nMade with love, just for '+C.name+'.',[['Replay your adventure',()=>go(0)],['Explore the world again',()=>go(1)]])}];
+function mnote(p,x,y,z){const g=new T.Group();g.position.set(x,y,z);p.add(g);const m=mat(GOLD,.8);mesh(ball(.2),m,0,0,0,g).scale.y=.75;mesh(box(.05,.7,.05),m,.17,.35,0,g);mesh(box(.25,.12,.05),m,.29,.64,0,g);return g}
+function tulip(p,x,y,z,c){const g=new T.Group();g.position.set(x,y,z);p.add(g);mesh(cyl(.04,.04,1,6),mat(0x2f6b35,.2),0,.5,0,g);mesh(ball(.3),mat(0x2f6b35,.2),.13,.35,0,g).scale.set(.25,1,.5);const m=mat(c,.35),q=[];for(let i=0;i<6;i++){const a=new T.Group(),b=new T.Group();a.position.y=1;a.rotation.y=i*1.047;g.add(a);a.add(b);mesh(ball(1),m,0,.22,.08,b).scale.set(.13,.27,.05);q.push(b)}g.bloom=v=>q.forEach(b=>b.rotation.x=.08+v*.8);g.bloom(0);return g}
+function momo(p,x,y,z,k=1){const g=new T.Group();g.position.set(x,y,z);g.scale.setScalar(k);p.add(g);const m=mat(0xf3e2c4,.25);mesh(ball(.35),m,0,0,0,g).scale.y=.7;mesh(new T.ConeGeometry(.16,.22,7),m,0,.26,0,g);return g}
+function plate(x,y,z){const g=new T.Group();g.position.set(x,y,z);G.add(g);mesh(cyl(1.3,1,.15),mat(0x111111),0,0,0,g);mesh(new T.TorusGeometry(1.3,.05,8,40),mat(GOLD,.5),0,.08,0,g).rotation.x=1.57;for(let i=0;i<6;i++)momo(g,Math.cos(i*1.047)*.75,.3,Math.sin(i*1.047)*.75);momo(g,0,.35,0);return g}
+let sec={};try{sec=JSON.parse(sessionStorage.getItem('sec'))||{}}catch(e){}
+const chip=()=>{const n=Object.keys(sec).length;$('secret').textContent=n<3?'Secrets '+n+'/3':'Open your surprise'};chip();
+const sur=$('surprise');sur.querySelector('p').textContent=C.secret;sur.querySelector('button').onclick=()=>sur.classList.remove('show');
+$('secret').onclick=()=>Object.keys(sec).length<3?alertless():sur.classList.add('show');
+function alertless(){$('secret').textContent='Find a note, tulip and momo';setTimeout(chip,2500)}
+function secret(k,x,y,z){if(sec[k])return;const o=k=='note'?mnote(G,x,y,z):k=='tulip'?tulip(G,x,y,z,0xff8fb3):momo(G,x,y,z);if(k=='tulip'){o.scale.setScalar(.6);o.bloom(.5)}mesh(ball(.6),new T.MeshBasicMaterial({visible:false}),0,k=='tulip'?.8:0,0,o);o.act=()=>{if(sec[k])return;sec[k]=1;o.visible=false;note(990,1);chip();try{sessionStorage.setItem('sec',JSON.stringify(sec))}catch(e){}if(Object.keys(sec).length==3)sur.classList.add('show')};hits.push({o,k})}
+const l1=levels[1];levels[1]=()=>{l1();secret('note',-7,1,-3)};
+const l3=levels[3];levels[3]=()=>{l3();secret('tulip',-1.9,0,2.4)};
+const song=new Audio(),player=document.createElement('div');player.id='player';
+player.innerHTML='<div id="disc"></div><b></b><div id="bars">'+'<i></i>'.repeat(12)+'</div><button id="play">Play</button><label>Progress<input id="seek" type="range" value="0"></label><label>Volume<input id="vol" type="range" value="80"></label><small></small>';
+const q=s=>player.querySelector(s);q('b').textContent=C.song;let si=0,gone=false;
+song.onerror=()=>{if(++si<C.audio.length)song.src=C.audio[si];else{gone=true;q('#play').disabled=q('#seek').disabled=true;q('#play').textContent='Song not added yet';q('small').textContent='Add the audio file at '+C.audio[0]}};song.volume=.8;song.src=C.audio[0];
+q('#play').onclick=()=>song.paused?song.play().catch(()=>q('small').textContent='Could not play this audio file'):song.pause();
+song.onplay=()=>{player.classList.add('on');q('#play').textContent='Pause';music=false;$('mus').textContent='Music off'};
+song.onpause=()=>{player.classList.remove('on');q('#play').textContent='Play'};
+song.ontimeupdate=()=>q('#seek').value=song.currentTime/song.duration*100||0;
+q('#seek').oninput=e=>{if(song.duration)song.currentTime=e.target.value/100*song.duration};q('#vol').oninput=e=>song.volume=e.target.value/100;
+$('mus').addEventListener('click',()=>music&&song.pause());
+levels.push(()=>{document.body.className='tall';const ns=[...Array(low?6:14)].map(()=>mnote(G,(R()-.5)*8,R()*7,-R()*4));anim=(t,d)=>ns.forEach(n=>{n.position.y=(n.position.y+d*.5)%7;n.rotation.y=t});
+ui('Her song',C.music,[['Visit the tulip garden',()=>go(7)]]);$('panel').insertBefore(player,$('panel').children[2]);secret('momo',2,4.4,0)},
+()=>{mesh(cyl(6,6,.2),mat(0x0b140b),0,-.2,0);const all=[];for(let i=0;i<(low?9:18);i++){const f=tulip(G,(i%6-2.5)*.8+(R()-.5)*.3,0,1.5-(i/6|0)*1.7,i%2?0xff6fa0:0xc4122f);mesh(ball(.45),new T.MeshBasicMaterial({visible:false}),0,1.1,0,f);f.v=f.goal=0;f.act=()=>{f.goal=1;note(700+R()*300);firework(f.position.x,1.4,f.position.z,.25);ui('It bloomed',C.tulip,btns)};all.push(f);hits.push({o:f})}
+const fall=[...Array(low?10:28)].map(()=>mesh(new T.CircleGeometry(.07,6),new T.MeshBasicMaterial({color:0xff8fb3,side:2}),(R()-.5)*7,R()*5,(R()-.5)*5));points(low?40:120,7,GOLD,.05,G).position.y=3;let pick;
+const btns=[['Pick a tulip',()=>{pick=all[2];pick.goal=1;note(880,1);ui('For you',C.picked,[['Go to the momo stall',()=>go(8)]])}]];ui('Tulip garden','Tap a tulip to make it bloom.',btns);
+anim=(t,d)=>{all.forEach((f,i)=>{f.v+=(f.goal-f.v)*.06;f.bloom(f.v);f.rotation.z=Math.sin(t+i)*.04});fall.forEach(x=>{x.position.y=(x.position.y-d*.5+5)%5;x.rotation.x=x.rotation.y+=d});if(pick){pick.position.lerp(new T.Vector3(0,.6,5.5),.05);pick.scale.setScalar(Math.min(1.5,pick.scale.x+d))}}},
+()=>{mesh(box(5,1,2),mat(0x0c0c0c),0,0,0);mesh(box(5.1,.08,2.1),mat(GOLD,.4),0,.52,0);[-2.3,2.3].forEach(x=>mesh(cyl(.06,.06,3.4,8),mat(GOLD,.3),x,1.7,-.8));mesh(box(5.4,.35,1),mat(GOLD,.25),0,3.4,-.8);
+const pl=plate(0,.75,0);mesh(cyl(.4,.25,.35),mat(0x222222),1.9,.75,.4);mesh(cyl(.34,.34,.05),mat(0xb51d12,.5),1.9,.93,.4);
+const st=[...Array(low?5:10)].map((_,i)=>mesh(ball(.09),new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.18}),(R()-.5),1+i*.15,0));const fl=[...Array(low?4:9)].map(()=>momo(G,(R()-.5)*7,R()*5,-2,.3));let hop=0,served;
+const serve=()=>{if(served)G.remove(served);served=plate(0,6,2.6);served.scale.setScalar(.8);note(520,.8);ui('Order up!',C.served+'\n'+C.momo,[['Light the birthday cake',()=>go(3)]])};
+const btns=[['Serve some momos',serve]];pl.act=()=>{hop=1;note(600);firework(0,2,0,.3);ui(C.calories,C.momo,btns)};hits.push({o:pl});ui('Momo stall','Tap the momo plate.',btns);
+anim=(t,d)=>{hop=Math.max(0,hop-d);pl.position.y=.75+Math.abs(Math.sin(hop*9))*hop;st.forEach(x=>{x.position.y+=d*.6;if(x.position.y>2.6)x.position.y=1});fl.forEach((m,i)=>{m.rotation.y=t;m.position.y+=Math.sin(t+i)*d*.2});if(served)served.position.y+=(1-served.position.y)*.08}});
+let last=0;rn.setAnimationLoop(ms=>{const t=ms/1000,d=Math.min(.05,t-last);last=t;sky.rotation.y=t*.01;if(G){anim(t,d);bursts=bursts.filter(p=>{p.t+=d;const a=p.geometry.attributes.position;p.v.forEach((v,i)=>a.setXYZ(i,v.x*p.t,v.y*p.t-p.t*p.t,v.z*p.t));a.needsUpdate=true;if(p.t<2)return true;G.remove(p);p.geometry.dispose();p.material.dispose()})}rn.render(sc,cam);if(spot)place()});
+let start=0;try{start=+sessionStorage.getItem('lv')||0}catch(e){}go(start);
+</script></body></html>
